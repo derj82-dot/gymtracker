@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GymTracker">
+<meta name="theme-color" content="#1D3557">
+<title>John Reed Gym Tracker</title>
+<style>
+  :root {
+    --bg: #0f0f0f;
+    --bg2: #1a1a1a;
+    --bg3: #242424;
+    --border: rgba(255,255,255,0.1);
+    --border2: rgba(255,255,255,0.2);
+    --text: #f0f0f0;
+    --text2: #a0a0a0;
+    --text3: #606060;
+    --accent: #1D3557;
+    --accent2: #457B9D;
+    --green: #1D9E75;
+    --green-bg: rgba(29,158,117,0.15);
+    --red: #E63946;
+    --amber: #F4A261;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; max-width: 500px; margin: 0 auto; }
+
+  /* NAV BAR */
+  .topbar { background: var(--bg); border-bottom: 1px solid var(--border); padding: 14px 16px 10px; padding-top: max(14px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 100; }
+  .topbar-title { font-size: 17px; font-weight: 600; flex: 1; }
+  .topbar-sub { font-size: 12px; color: var(--text2); }
+  .back-btn { background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; padding: 6px 14px; font-size: 14px; color: var(--text2); cursor: pointer; white-space: nowrap; }
+
+  /* BOTTOM TABS */
+  .bottomnav { background: var(--bg); border-top: 1px solid var(--border); display: flex; padding-bottom: max(8px, env(safe-area-inset-bottom)); position: sticky; bottom: 0; z-index: 100; }
+  .tab-btn { flex: 1; padding: 10px 0 6px; border: none; background: none; color: var(--text3); font-size: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; transition: color .15s; }
+  .tab-btn.active { color: var(--accent2); }
+  .tab-icon { font-size: 22px; }
+
+  /* SCROLL AREA */
+  .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; }
+
+  /* SCREENS */
+  .screen { display: none; flex-direction: column; height: 100%; }
+  .screen.active { display: flex; }
+
+  /* REC NOTE */
+  .rec-note { background: var(--green-bg); border: 1px solid rgba(29,158,117,0.3); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; color: #4dd4a0; margin-bottom: 14px; line-height: 1.4; }
+
+  /* DAY CARDS */
+  .day-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; cursor: pointer; transition: border-color .15s, background .15s; -webkit-user-select: none; }
+  .day-card:active { background: var(--bg3); }
+  .day-card.recommended { border-color: var(--green); border-width: 1.5px; }
+  .day-card.cooldown { opacity: 0.4; pointer-events: none; }
+  .day-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .day-color-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .day-info { flex: 1; }
+  .day-name { font-size: 17px; font-weight: 600; margin-bottom: 3px; }
+  .day-muscles { font-size: 12px; color: var(--text2); margin-bottom: 6px; line-height: 1.4; }
+  .day-desc { font-size: 13px; color: var(--text3); }
+  .day-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .badge-green { background: var(--green-bg); color: #4dd4a0; }
+  .badge-gray { background: var(--bg3); color: var(--text3); }
+  .ex-count { font-size: 12px; color: var(--text3); }
+
+  /* EXERCISE CARDS */
+  .ex-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 10px; overflow: hidden; }
+  .ex-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; cursor: pointer; gap: 10px; }
+  .ex-head:active { background: var(--bg3); }
+  .ex-head-left { flex: 1; min-width: 0; }
+  .ex-title { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+  .ex-machine { font-size: 11px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ex-link { font-size: 11px; color: var(--accent2); margin-top: 3px; display: block; }
+  .ex-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+  .ex-badge { font-size: 11px; background: var(--bg3); color: var(--text3); padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+  .expand-icon { font-size: 12px; color: var(--text3); }
+
+  .ex-body { display: none; padding: 0 16px 14px; border-top: 1px solid var(--border); }
+  .ex-body.open { display: block; }
+
+  .last-info { background: var(--bg3); border-radius: var(--radius-sm); padding: 10px 12px; margin: 12px 0; font-size: 12px; color: var(--text2); line-height: 1.5; }
+  .last-info strong { color: var(--text); font-weight: 600; }
+  .last-empty { color: var(--text3); font-style: italic; }
+
+  /* SETS TABLE */
+  .sets-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 260px; }
+  th { text-align: center; padding: 4px 6px; color: var(--text3); font-weight: 400; font-size: 11px; }
+  td { padding: 4px 5px; text-align: center; }
+  .set-num { color: var(--text3); font-size: 13px; width: 24px; }
+  input[type=number] { width: 70px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 4px; font-size: 15px; color: var(--text); text-align: center; -webkit-appearance: none; appearance: none; }
+  input[type=number]:focus { outline: none; border-color: var(--accent2); }
+  input[type=number]:disabled { opacity: 0.45; }
+  .done-row td { opacity: 0.45; }
+  .chk-btn { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; font-size: 14px; cursor: pointer; color: var(--text2); transition: all .15s; }
+  .chk-btn.done { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .add-set-btn { width: 100%; margin-top: 10px; background: none; border: 1px dashed var(--border2); border-radius: var(--radius-sm); padding: 9px; font-size: 13px; cursor: pointer; color: var(--text3); }
+  .add-set-btn:active { background: var(--bg3); }
+
+  /* PRIMARY BUTTON */
+  .primary-btn { width: 100%; background: var(--accent); color: white; border: none; border-radius: var(--radius); padding: 16px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 16px; letter-spacing: .3px; }
+  .primary-btn:active { background: #162840; }
+
+  /* HISTORY */
+  .hist-entry { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; }
+  .hist-date { font-size: 11px; color: var(--text3); margin-bottom: 4px; }
+  .hist-day { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .hist-sets { font-size: 12px; color: var(--text2); line-height: 1.7; }
+  .hist-sets strong { color: var(--text); }
+  .empty-state { text-align: center; padding: 4rem 1rem; color: var(--text3); font-size: 14px; line-height: 1.6; }
+
+  /* DONE SCREEN */
+  .done-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 2rem; gap: 12px; }
+  .done-emoji { font-size: 56px; }
+  .done-title { font-size: 24px; font-weight: 700; }
+  .done-sub { font-size: 14px; color: var(--text2); line-height: 1.5; }
+  .done-next { font-size: 13px; color: var(--green); background: var(--green-bg); padding: 10px 16px; border-radius: var(--radius-sm); line-height: 1.4; }
+
+  /* INSTALL HINT */
+  .install-hint { background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 12px; color: var(--text2); margin-bottom: 14px; line-height: 1.5; display: none; }
+  .install-hint strong { color: var(--text); display: block; margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<!-- PLAN SCREEN -->
+<div id="s-plan" class="screen active">
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">John Reed Gym Tracker</div>
+      <div class="topbar-sub">Charlottenburg · gym80</div>
+    </div>
+  </div>
+  <div class="scroll">
+    <div id="install-hint" class="install-hint">
+      <strong>📱 Als App installieren</strong>
+      iPhone: Teilen → "Zum Home-Bildschirm" · Android: Menü → "App installieren"
+    </div>
+    <div id="rec-note" class="rec-note" style="display:none"></div>
+    <div id="day-grid"></div>
+  </div>
+  <div class="bottomnav">
+    <button class="tab-btn active" onclick="switchTab('plan')"><span class="tab-icon">🏋️</span>Training</button>
+    <button class="tab-btn" onclick="switchTab('history')"><span class="tab-icon">📊</span>Verlauf</button>
+    <button class="tab-btn" onclick="switchTab('info')"><span class="tab-icon">ℹ️</span>Info</button>
+  </div>
+</div>
+
+<!-- HISTORY SCREEN -->
+<div id="s-history" class="screen">
+  <div class="topbar"><div class="topbar-title">Trainingsverlauf</div></div>
+  <div class="scroll" id="hist-list"></div>
+  <div class="bottomnav">
+    <button class="tab-btn" onclick="switchTab('plan')"><span class="tab-icon">🏋️</span>Training</button>
+    <button class="tab-btn active" onclick="switchTab('history')"><span class="tab-icon">📊</span>Verlauf</button>
+    <button class="tab-btn" onclick="switchTab('info')"><span class="tab-icon">ℹ️</span>Info</button>
+  </div>
+</div>
+
+<!-- INFO SCREEN -->
+<div id="s-info" class="screen">
+  <div class="topbar"><div class="topbar-title">Info & Geräte</div></div>
+  <div class="scroll">
+    <div style="margin-bottom:14px;font-size:14px;color:var(--text2);line-height:1.6">
+      Alle Übungen nutzen ausschließlich <strong style="color:var(--text)">gym80-Maschinen</strong>. Klicke auf einen Link um das genaue Gerät auf gym80.de anzusehen.
+    </div>
+    <div id="info-list"></div>
+    <div style="margin-top:20px;padding:14px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border);font-size:12px;color:var(--text3);line-height:1.6">
+      <strong style="color:var(--text);display:block;margin-bottom:6px">📱 Als App speichern</strong>
+      <strong>iPhone (Safari):</strong> Teilen-Icon → "Zum Home-Bildschirm" → Hinzufügen<br>
+      <strong>Android (Chrome):</strong> Menü (⋮) → "App installieren" oder "Zum Startbildschirm"
+    </div>
+    <div style="margin-top:10px;padding:14px;background:var(--bg2);border-radius:var(--radius);border:1px solid var(--border);font-size:12px;color:var(--text3);line-height:1.6">
+      <strong style="color:var(--text);display:block;margin-bottom:6px">🗑 Daten zurücksetzen</strong>
+      Löscht alle gespeicherten Trainings.
+      <button onclick="resetData()" style="display:block;margin-top:8px;background:none;border:1px solid var(--border2);border-radius:6px;padding:6px 14px;color:var(--red);font-size:12px;cursor:pointer">Verlauf löschen</button>
+    </div>
+  </div>
+  <div class="bottomnav">
+    <button class="tab-btn" onclick="switchTab('plan')"><span class="tab-icon">🏋️</span>Training</button>
+    <button class="tab-btn" onclick="switchTab('history')"><span class="tab-icon">📊</span>Verlauf</button>
+    <button class="tab-btn active" onclick="switchTab('info')"><span class="tab-icon">ℹ️</span>Info</button>
+  </div>
+</div>
+
+<!-- WORKOUT SCREEN -->
+<div id="s-workout" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="goHome()">← Zurück</button>
+    <div>
+      <div class="topbar-title" id="wk-title"></div>
+      <div class="topbar-sub" id="wk-sub"></div>
+    </div>
+  </div>
+  <div class="scroll">
+    <div id="ex-list"></div>
+    <button class="primary-btn" onclick="finishWorkout()">Training abschließen ✓</button>
+    <div style="height:20px"></div>
+  </div>
+</div>
+
+<!-- DONE SCREEN -->
+<div id="s-done" class="screen">
+  <div class="done-wrap">
+    <div class="done-emoji">💪</div>
+    <div class="done-title">Stark gemacht!</div>
+    <div class="done-sub" id="done-txt"></div>
+    <div class="done-next" id="done-next"></div>
+    <button class="primary-btn" onclick="goHome()" style="max-width:280px">Zum Trainingsplan</button>
+  </div>
+</div>
+
+<script>
+const DAYS = [
+  {
+    id:'push', name:'Push', color:'#1D3557',
+    muscles:'Brust · Schultern · Trizeps',
+    desc:'Drückende Bewegungen – Oberkörper vorne',
+    exercises:[
+      {name:'Brustpresse', machine:'gym80 Brustpresse Sygnum 3016', link:'https://gym80.de/produkt/weight-stack/sygnum/3016-brustpresse/'},
+      {name:'Schrägbank Brustpresse', machine:'gym80 Schrägbank-Brustpresse (negativ/positiv)', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Butterfly / Pec Deck', machine:'gym80 Butterfly 3022 Sygnum', link:'https://gym80.de/produkt/weight-stack/sygnum/'},
+      {name:'Schulterdrückmaschine', machine:'gym80 Schulterdrücken Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Seithebe-Maschine', machine:'gym80 Seithebemaschine Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Trizepsmaschine', machine:'gym80 Trizepsmaschine Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Kabelzug Trizeps-Pushdown', machine:'gym80 Kabelzugturm (Griff oben)', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum-cable-art/'},
+    ]
+  },
+  {
+    id:'pull', name:'Pull', color:'#457B9D',
+    muscles:'Rücken · Bizeps · Hintere Schulter',
+    desc:'Ziehende Bewegungen – Rücken & Arme',
+    exercises:[
+      {name:'Latzugmaschine', machine:'gym80 Lat Pulley Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Rudermaschine sitzend', machine:'gym80 Low Row / Rudern sitzend Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Rückenstrecker-Maschine', machine:'gym80 Rückenstrecker / Hyperextension', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Bizepsmaschine', machine:'gym80 Bizepsmaschine Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Kabelzug Bizepscurl', machine:'gym80 Kabelzugturm (Griff unten)', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum-cable-art/'},
+      {name:'Reverse Fly Maschine', machine:'gym80 Hintere Schulter / Reverse Fly', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+    ]
+  },
+  {
+    id:'legs', name:'Beine & Gesäß', color:'#E63946',
+    muscles:'Quadrizeps · Hamstrings · Gesäß · Waden',
+    desc:'Komplettes Beintraining',
+    exercises:[
+      {name:'Beinpressmaschine', machine:'gym80 Beinpresse (45° Plate Loaded / sitzend)', link:'https://gym80.de/produkt-kategorie/plate-loaded/'},
+      {name:'Beinstreckmaschine', machine:'gym80 Beinstrecker Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Beinbeuger liegend', machine:'gym80 Beinbeuger liegend Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Beinbeuger sitzend', machine:'gym80 Beinbeuger sitzend Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Hip Thrust / Glute Bench', machine:'gym80 Glute Bench / Hip Thrust', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Gesäßmaschine', machine:'gym80 Gluteus-Maschine Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Wadenmaschine sitzend', machine:'gym80 Wadenmaschine Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Adduktorenmaschine', machine:'gym80 Adduktion Edition Line', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Abduktorenmaschine', machine:'gym80 Abduktion Edition Line', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+    ]
+  },
+  {
+    id:'upper', name:'Ganzer Oberkörper', color:'#2A9D8F',
+    muscles:'Brust · Rücken · Schultern (ausgewogen)',
+    desc:'Ideal nach Beintraining',
+    exercises:[
+      {name:'Brustpresse', machine:'gym80 Brustpresse Sygnum 3016', link:'https://gym80.de/produkt/weight-stack/sygnum/3016-brustpresse/'},
+      {name:'Latzugmaschine', machine:'gym80 Lat Pulley Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Butterfly / Pec Deck', machine:'gym80 Butterfly 3022 Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Rudermaschine sitzend', machine:'gym80 Low Row / Rudern sitzend', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Schulterdrückmaschine', machine:'gym80 Schulterdrücken Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Seithebe-Maschine', machine:'gym80 Seithebemaschine Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+    ]
+  },
+  {
+    id:'arms_core', name:'Arme & Core', color:'#F4A261',
+    muscles:'Bizeps · Trizeps · Bauch',
+    desc:'Leichter Tag – niedriger Ganzkörper-Stress',
+    exercises:[
+      {name:'Bizepsmaschine', machine:'gym80 Bizepsmaschine Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Kabelzug Bizepscurl', machine:'gym80 Kabelzugturm (Griff unten)', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum-cable-art/'},
+      {name:'Trizepsmaschine', machine:'gym80 Trizepsmaschine Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Kabelzug Trizeps-Pushdown', machine:'gym80 Kabelzugturm (Griff oben)', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum-cable-art/'},
+      {name:'Bauchmaschine', machine:'gym80 Bauchmaschine / Abdominal Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+      {name:'Rotary Torso', machine:'gym80 Rotary Torso Sygnum', link:'https://gym80.de/produkt-kategorie/weight-stack/sygnum/'},
+    ]
+  },
+];
+
+const CONFLICTS = { push:['push','upper'], pull:['pull','upper'], legs:['legs'], upper:['push','pull','upper'], arms_core:[] };
+const ORDER = ['push','pull','legs','upper','arms_core'];
+
+let history = [];
+try { history = JSON.parse(localStorage.getItem('jrHistory')||'[]'); } catch(e){}
+let session = null;
+
+function save(){ try{ localStorage.setItem('jrHistory', JSON.stringify(history)); }catch(e){} }
+
+function daysSince(ms){ return (Date.now()-ms)/86400000; }
+function getLastId(){ return history.length ? history[history.length-1].dayId : null; }
+function isCooldown(id){
+  const cf = CONFLICTS[id]||[];
+  for(let i=history.length-1;i>=0;i--){
+    if(daysSince(history[i].ts)<1 && cf.includes(history[i].dayId)) return true;
+  }
+  return false;
+}
+function isRec(id){
+  if(!history.length) return id==='push';
+  if(isCooldown(id)) return false;
+  const li = ORDER.indexOf(getLastId());
+  return ORDER.indexOf(id) === (li+1)%ORDER.length;
+}
+
+function renderPlan(){
+  const grid = document.getElementById('day-grid');
+  const note = document.getElementById('rec-note');
+  grid.innerHTML='';
+  if(history.length){
+    const last = DAYS.find(d=>d.id===getLastId());
+    const rec = DAYS.find(d=>isRec(d.id));
+    note.style.display='block';
+    note.textContent = last
+      ? `Letztes Training: ${last.name}  ·  ${rec ? '✦ Empfehlung heute: '+rec.name : 'Heute: Ruhetag oder Arme & Core'}`
+      : '';
+  } else {
+    note.style.display='none';
+    document.getElementById('install-hint').style.display='block';
+  }
+  DAYS.forEach(d=>{
+    const cd = isCooldown(d.id), rec = isRec(d.id);
+    const el = document.createElement('div');
+    el.className = 'day-card'+(rec?' recommended':'')+(cd?' cooldown':'');
+    el.innerHTML=`
+      <div class="day-header">
+        <div class="day-color-dot" style="background:${d.color}"></div>
+        <div class="day-info">
+          <div class="day-name" style="color:${d.color}">${d.name}</div>
+          <div class="day-muscles">${d.muscles}</div>
+          <div class="day-desc">${d.desc}</div>
+        </div>
+      </div>
+      <div class="day-footer">
+        ${rec?'<span class="badge badge-green">✦ Heute empfohlen</span>':cd?'<span class="badge badge-gray">Ruhetag</span>':'<span class="badge badge-gray">Verfügbar</span>'}
+        <span class="ex-count">${d.exercises.length} Übungen</span>
+      </div>`;
+    if(!cd) el.onclick=()=>startDay(d.id);
+    grid.appendChild(el);
+  });
+}
+
+function renderHistory(){
+  const el = document.getElementById('hist-list');
+  if(!history.length){ el.innerHTML='<div class="empty-state">Noch kein Training gespeichert.<br>Starte dein erstes Training!</div>'; return; }
+  el.innerHTML='';
+  [...history].reverse().forEach(s=>{
+    const d = DAYS.find(x=>x.id===s.dayId);
+    const dt = new Date(s.ts);
+    const ds = dt.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})+' · '+dt.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+    const lines = s.exercises.map(ex=>{
+      const done = ex.sets.filter(x=>x.done);
+      if(!done.length) return '';
+      return `<div><strong>${ex.name}:</strong> ${done.map(x=>`${x.weight}kg×${x.reps}`).join(' | ')}</div>`;
+    }).filter(Boolean).join('');
+    const e = document.createElement('div');
+    e.className='hist-entry';
+    e.innerHTML=`<div class="hist-date">${ds}</div><div class="hist-day" style="color:${d?.color||'#fff'}">${d?.name||'Training'} · ${d?.muscles||''}</div><div class="hist-sets">${lines||'–'}</div>`;
+    el.appendChild(e);
+  });
+}
+
+function renderInfo(){
+  const el = document.getElementById('info-list');
+  el.innerHTML='';
+  DAYS.forEach(d=>{
+    const sec = document.createElement('div');
+    sec.style.cssText='margin-bottom:16px';
+    sec.innerHTML=`<div style="font-size:13px;font-weight:600;color:${d.color};margin-bottom:8px;padding:6px 10px;background:var(--bg2);border-radius:var(--radius-sm)">${d.name} — ${d.muscles}</div>`;
+    d.exercises.forEach(ex=>{
+      const row = document.createElement('div');
+      row.style.cssText='background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 12px;margin-bottom:6px';
+      row.innerHTML=`<div style="font-size:14px;font-weight:500;margin-bottom:3px">${ex.name}</div>
+        <div style="font-size:11px;color:var(--text2);margin-bottom:4px">${ex.machine}</div>
+        <a href="${ex.link}" target="_blank" style="font-size:11px;color:var(--accent2);text-decoration:none">🔗 Gerät auf gym80.de ansehen →</a>`;
+      sec.appendChild(row);
+    });
+    el.appendChild(sec);
+  });
+}
+
+function getLast(exName){
+  for(let i=history.length-1;i>=0;i--){
+    const ex=history[i].exercises.find(e=>e.name===exName);
+    if(ex&&ex.sets.some(s=>s.done)) return ex;
+  }
+  return null;
+}
+
+function startDay(dayId){
+  const day = DAYS.find(d=>d.id===dayId);
+  session = { dayId, ts:Date.now(), exercises: day.exercises.map(ex=>({
+    name:ex.name, machine:ex.machine, link:ex.link,
+    sets:[{w:'',r:'',done:false},{w:'',r:'',done:false},{w:'',r:'',done:false}]
+  }))};
+  document.getElementById('wk-title').textContent=day.name;
+  document.getElementById('wk-sub').textContent=day.muscles;
+  renderExercises();
+  showScreen('s-workout');
+}
+
+function renderExercises(){
+  const list = document.getElementById('ex-list');
+  list.innerHTML='';
+  session.exercises.forEach((ex,ei)=>{
+    const last=getLast(ex.name);
+    const lastHTML=last
+      ?`<div class="last-info"><strong>📅 Letztes Mal:</strong><br>${last.sets.filter(s=>s.done).map(s=>`Satz: ${s.w}kg × ${s.r} Wdh`).join('<br>')}</div>`
+      :`<div class="last-info last-empty">Noch kein Eintrag vorhanden</div>`;
+    const done=ex.sets.filter(s=>s.done).length;
+    const card=document.createElement('div');
+    card.className='ex-card';
+    card.innerHTML=`
+      <div class="ex-head" onclick="toggleEx(${ei})">
+        <div class="ex-head-left">
+          <div class="ex-title">${ex.name}</div>
+          <div class="ex-machine">${ex.machine}</div>
+          <a class="ex-link" href="${ex.link}" target="_blank" onclick="event.stopPropagation()">🔗 Gerät ansehen →</a>
+        </div>
+        <div class="ex-right">
+          <span class="ex-badge" id="badge-${ei}">${done}/${ex.sets.length} Sätze</span>
+          <span class="expand-icon" id="arrow-${ei}">▼</span>
+        </div>
+      </div>
+      <div class="ex-body" id="body-${ei}">
+        ${lastHTML}
+        <div class="sets-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Gewicht (kg)</th><th>Wdh.</th><th>✓</th></tr></thead>
+            <tbody id="sets-${ei}"></tbody>
+          </table>
+        </div>
+        <button class="add-set-btn" onclick="addSet(${ei})">+ Satz hinzufügen</button>
+      </div>`;
+    list.appendChild(card);
+    renderSets(ei);
+  });
+}
+
+function renderSets(ei){
+  const tb=document.getElementById(`sets-${ei}`);
+  const ex=session.exercises[ei];
+  tb.innerHTML='';
+  ex.sets.forEach((s,si)=>{
+    const tr=document.createElement('tr');
+    tr.className=s.done?'done-row':'';
+    tr.innerHTML=`<td class="set-num">${si+1}</td>
+      <td><input type="number" inputmode="decimal" placeholder="0" step="0.5" value="${s.w}" ${s.done?'disabled':''} onchange="sv(${ei},${si},'w',this.value)"></td>
+      <td><input type="number" inputmode="numeric" placeholder="0" step="1" value="${s.r}" ${s.done?'disabled':''} onchange="sv(${ei},${si},'r',this.value)"></td>
+      <td><button class="chk-btn${s.done?' done':''}" onclick="toggleSet(${ei},${si})">${s.done?'✓':'○'}</button></td>`;
+    tb.appendChild(tr);
+  });
+  const done=ex.sets.filter(s=>s.done).length;
+  const b=document.getElementById(`badge-${ei}`);
+  if(b) b.textContent=`${done}/${ex.sets.length} Sätze`;
+}
+
+function sv(ei,si,f,v){ session.exercises[ei].sets[si][f]=v; }
+function toggleSet(ei,si){ session.exercises[ei].sets[si].done=!session.exercises[ei].sets[si].done; renderSets(ei); }
+function addSet(ei){ session.exercises[ei].sets.push({w:'',r:'',done:false}); renderSets(ei); }
+function toggleEx(ei){
+  const body=document.getElementById(`body-${ei}`);
+  const arrow=document.getElementById(`arrow-${ei}`);
+  const open=body.classList.toggle('open');
+  if(arrow) arrow.textContent=open?'▲':'▼';
+}
+
+function finishWorkout(){
+  const day=DAYS.find(d=>d.id===session.dayId);
+  const total=session.exercises.reduce((a,ex)=>a+ex.sets.filter(s=>s.done).length,0);
+  history.push({...session, ts:Date.now()});
+  save();
+  document.getElementById('done-txt').textContent=`${day.name} · ${session.exercises.length} Übungen · ${total} Sätze abgeschlossen`;
+  const nextRec=DAYS.find(d=>isRec(d.id));
+  document.getElementById('done-next').textContent=nextRec
+    ? `✦ Nächste Empfehlung: ${nextRec.name} (${nextRec.muscles})`
+    : 'Morgen: Ruhetag oder Arme & Core empfohlen';
+  showScreen('s-done');
+}
+
+function goHome(){ renderPlan(); showScreen('s-plan'); }
+
+function switchTab(tab){
+  if(tab==='plan'){ renderPlan(); showScreen('s-plan'); }
+  else if(tab==='history'){ renderHistory(); showScreen('s-history'); }
+  else if(tab==='info'){ renderInfo(); showScreen('s-info'); }
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function resetData(){
+  if(confirm('Wirklich alle Trainingsdaten löschen?')){
+    history=[];
+    localStorage.removeItem('jrHistory');
+    renderPlan();
+    alert('Verlauf gelöscht.');
+  }
+}
+
+renderPlan();
+renderInfo();
+</script>
+</body>
+</html>
